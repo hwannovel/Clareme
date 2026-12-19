@@ -41,7 +41,7 @@ Clareme 는 구글의 **공식 Android 에뮬레이터**를 창 없이 띄우고
 ## 설치
 
 ```powershell
-git clone https://github.com/<계정>/Clareme.git
+git clone https://github.com/hwannovel/Clareme.git
 cd Clareme
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
