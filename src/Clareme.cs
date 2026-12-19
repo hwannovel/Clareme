@@ -760,31 +760,41 @@ namespace Clareme
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Malgun Gothic", 9);
-            AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(460, 440);
+            // 화면 배율(125%, 150% …)이 달라도 겹치지 않도록 칸 배치(TableLayoutPanel)로 자동 정렬한다.
+            AutoScaleMode = AutoScaleMode.None;
+            using (var g = CreateGraphics()) dpi = g.DpiX / 96f;
+            AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink;
 
-            int y = 16;
-            Section(L.T("안드로이드 (다시 시작하면 적용)", "Android (applies after restart)"), ref y);
-            ram = Num(L.T("램 (MB)", "RAM (MB)"), 1024, Math.Min(16384, (int)(TotalRamMB() * 0.75) / 512 * 512), 512, c.RamMB, ref y,
-                      L.T("PC 램 ", "PC RAM ") + (TotalRamMB() / 1024) + L.T("GB · 일반 앱은 2048, 가벼운 게임은 4096 권장", "GB · 2048 for most apps, 4096 for light games"));
-            cores = Num(L.T("CPU 코어", "CPU cores"), 1, Math.Max(1, Environment.ProcessorCount), 1, c.Cores, ref y,
+            grid = new TableLayoutPanel();
+            grid.ColumnCount = 2; grid.AutoSize = true; grid.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            grid.Padding = new Padding(S(12), S(10), S(16), S(12));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            Controls.Add(grid);
+
+            Section(L.T("안드로이드 (다시 시작하면 적용)", "Android (applies after restart)"));
+            ram = Num(L.T("램 (MB)", "RAM (MB)"), 1024, Math.Min(16384, (int)(TotalRamMB() * 0.75) / 512 * 512), 512, c.RamMB,
+                      L.T("PC 램 ", "PC RAM ") + (TotalRamMB() / 1024) + L.T("GB · 일반 앱 2048, 가벼운 게임 4096 권장", "GB · 2048 for most apps, 4096 for light games"));
+            cores = Num(L.T("CPU 코어", "CPU cores"), 1, Math.Max(1, Environment.ProcessorCount), 1, c.Cores,
                         L.T("PC 논리 코어 ", "PC logical cores: ") + Environment.ProcessorCount + L.T("개 · 보통 2~4 권장", " · 2-4 recommended"));
-            nav = Check(L.T("3버튼 내비게이션 (◁ ○ □)", "3-button navigation (◁ ○ □)"), c.ThreeButtonNav, ref y);
-            fit = Check(L.T("창 모양에 맞춰 안드로이드 해상도 조정", "Fit Android resolution to window shape"), c.FitResolution, ref y);
+            nav = Check(L.T("3버튼 내비게이션 (◁ ○ □)", "3-button navigation (◁ ○ □)"), c.ThreeButtonNav);
+            fit = Check(L.T("창 모양에 맞춰 안드로이드 해상도 조정", "Fit Android resolution to window shape"), c.FitResolution);
 
-            y += 6;
-            Section(L.T("창", "Window"), ref y);
-            Lbl(L.T("투명도", "Opacity"), 20, y + 4);
+            Section(L.T("창", "Window"));
             alpha = new TrackBar(); alpha.Minimum = 10; alpha.Maximum = 100; alpha.TickFrequency = 10;
-            alpha.Value = Math.Max(10, (int)Math.Round(c.Alpha * 100.0 / 255)); alpha.SetBounds(140, y, 290, 30);
-            Controls.Add(alpha); y += 40;
-            fps = Num(L.T("최대 프레임", "Max FPS"), 10, 120, 10, c.MaxFps, ref y, L.T("낮을수록 가벼움 · 일반 앱은 30이면 충분", "Lower is lighter · 30 is enough for most apps"));
-            top = Check(L.T("항상 위에 표시", "Always on top"), c.TopMost, ref y);
-            Lbl(L.T("창 이름", "Window title"), 20, y + 4);
-            title = new TextBox(); title.Text = c.Title; title.SetBounds(140, y, 290, 24); Controls.Add(title); y += 32;
-            Lbl(L.T("아이콘 (선택)", "Icon (optional)"), 20, y + 4);
-            icon = new TextBox(); icon.Text = c.Icon; icon.SetBounds(140, y, 210, 24); Controls.Add(icon);
-            var browse = new Button(); browse.Text = L.T("찾기", "Browse"); browse.SetBounds(356, y - 1, 74, 26); Controls.Add(browse);
+            alpha.Value = Math.Max(10, (int)Math.Round(c.Alpha * 100.0 / 255));
+            alpha.Width = S(290); alpha.AutoSize = true;
+            Row(L.T("투명도", "Opacity"), alpha);
+            fps = Num(L.T("최대 프레임", "Max FPS"), 10, 120, 10, c.MaxFps, L.T("낮을수록 가벼움 · 일반 앱은 30이면 충분", "Lower is lighter · 30 is enough for most apps"));
+            top = Check(L.T("항상 위에 표시", "Always on top"), c.TopMost);
+            title = new TextBox(); title.Text = c.Title; title.Width = S(290);
+            Row(L.T("창 이름", "Window title"), title);
+
+            var iconRow = Flow(FlowDirection.LeftToRight);
+            icon = new TextBox(); icon.Text = c.Icon; icon.Width = S(208); icon.Margin = new Padding(0, S(2), S(6), 0);
+            var browse = new Button(); browse.Text = L.T("찾기", "Browse"); browse.AutoSize = true; browse.MinimumSize = new Size(S(76), 0); browse.Margin = Padding.Empty;
+            iconRow.Controls.Add(icon); iconRow.Controls.Add(browse);
+            Row(L.T("아이콘 (선택)", "Icon (optional)"), iconRow);
             browse.Click += delegate
             {
                 using (var d = new OpenFileDialog())
@@ -793,13 +803,20 @@ namespace Clareme
                     if (d.ShowDialog(this) == DialogResult.OK) icon.Text = d.FileName;
                 }
             };
-            y += 40;
 
-            var ok = new Button(); ok.Text = L.T("저장", "Save"); ok.SetBounds(254, y, 84, 30); ok.Click += OnSave; Controls.Add(ok);
-            var cancel = new Button(); cancel.Text = L.T("취소", "Cancel"); cancel.SetBounds(346, y, 84, 30); cancel.DialogResult = DialogResult.Cancel; Controls.Add(cancel);
+            var buttons = Flow(FlowDirection.RightToLeft);
+            buttons.Anchor = AnchorStyles.Right; buttons.Margin = new Padding(0, S(14), 0, 0);
+            var cancel = new Button(); cancel.Text = L.T("취소", "Cancel"); cancel.AutoSize = true; cancel.MinimumSize = new Size(S(84), S(30)); cancel.DialogResult = DialogResult.Cancel;
+            var ok = new Button(); ok.Text = L.T("저장", "Save"); ok.AutoSize = true; ok.MinimumSize = new Size(S(84), S(30)); ok.Click += OnSave;
+            cancel.Margin = Padding.Empty; ok.Margin = new Padding(0, 0, S(8), 0);
+            buttons.Controls.Add(cancel); buttons.Controls.Add(ok);
+            Span(buttons);
             AcceptButton = ok; CancelButton = cancel;
-            ClientSize = new Size(460, y + 46);
         }
+
+        float dpi = 1f;
+        TableLayoutPanel grid;
+        int S(int v) { return (int)Math.Round(v * dpi); }
 
         static int TotalRamMB()
         {
@@ -813,28 +830,48 @@ namespace Clareme
             return 8192;
         }
 
-        void Section(string text, ref int y)
+        FlowLayoutPanel Flow(FlowDirection dir)
         {
-            var l = new Label(); l.Text = text; l.Font = new Font(Font, FontStyle.Bold); l.AutoSize = true; l.Location = new Point(14, y);
-            Controls.Add(l); y += 28;
+            var f = new FlowLayoutPanel(); f.FlowDirection = dir; f.WrapContents = false;
+            f.AutoSize = true; f.AutoSizeMode = AutoSizeMode.GrowAndShrink; f.Margin = Padding.Empty;
+            return f;
         }
-        void Lbl(string text, int x, int y)
+        void Span(Control ctl)
         {
-            var l = new Label(); l.Text = text; l.AutoSize = true; l.Location = new Point(x, y); Controls.Add(l);
+            int r = grid.RowCount; grid.RowCount = r + 1;
+            grid.Controls.Add(ctl, 0, r); grid.SetColumnSpan(ctl, 2);
         }
-        NumericUpDown Num(string label, int min, int max, int step, int val, ref int y, string hint)
+        void Section(string text)
         {
-            Lbl(label, 20, y + 4);
+            var l = new Label(); l.Text = text; l.Font = new Font(Font, FontStyle.Bold); l.AutoSize = true;
+            l.Margin = new Padding(0, grid.RowCount == 0 ? 0 : S(12), 0, S(6));
+            Span(l);
+        }
+        void Row(string label, Control field)
+        {
+            var l = new Label(); l.Text = label; l.AutoSize = true; l.Anchor = AnchorStyles.Left;
+            l.Margin = new Padding(S(6), S(4), S(16), S(4));
+            field.Margin = new Padding(0, S(4), 0, S(4)); field.Anchor = AnchorStyles.Left;
+            int r = grid.RowCount; grid.RowCount = r + 1;
+            grid.Controls.Add(l, 0, r); grid.Controls.Add(field, 1, r);
+        }
+        NumericUpDown Num(string label, int min, int max, int step, int val, string hint)
+        {
             var n = new NumericUpDown(); n.Minimum = min; n.Maximum = Math.Max(min, max); n.Increment = step;
-            n.Value = Math.Max(n.Minimum, Math.Min(n.Maximum, val)); n.SetBounds(140, y, 90, 24); Controls.Add(n);
-            var h = new Label(); h.Text = hint; h.ForeColor = Color.Gray; h.AutoSize = true; h.Location = new Point(140, y + 28); Controls.Add(h);
-            y += 54;
+            n.Value = Math.Max(n.Minimum, Math.Min(n.Maximum, val)); n.Width = S(90);
+            Row(label, n);
+            var h = new Label(); h.Text = hint; h.ForeColor = Color.Gray; h.AutoSize = true;
+            h.MaximumSize = new Size(S(300), 0);     // 길면 줄을 바꿔 창 밖으로 잘리지 않게
+            h.Margin = new Padding(0, 0, 0, S(6));
+            int r = grid.RowCount; grid.RowCount = r + 1;
+            grid.Controls.Add(h, 1, r);
             return n;
         }
-        CheckBox Check(string text, bool val, ref int y)
+        CheckBox Check(string text, bool val)
         {
-            var b = new CheckBox(); b.Text = text; b.Checked = val; b.AutoSize = true; b.Location = new Point(20, y); Controls.Add(b);
-            y += 28;
+            var b = new CheckBox(); b.Text = text; b.Checked = val; b.AutoSize = true;
+            b.Margin = new Padding(S(6), S(4), 0, S(2));
+            Span(b);
             return b;
         }
 
