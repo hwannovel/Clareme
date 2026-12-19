@@ -2,43 +2,45 @@
 
 <h1 align="center">Clareme</h1>
 
-<p align="center">광고 없는 가벼운 안드로이드 창 · 구글 공식 에뮬레이터 + scrcpy</p>
+<p align="center"><b>English</b> · <a href="README.ko.md">한국어</a></p>
+
+<p align="center">A lightweight, ad-free Android window for Windows · official Android Emulator + scrcpy</p>
 
 ---
 
-Clareme 는 구글의 **공식 Android 에뮬레이터**를 창 없이 띄우고, 그 화면을 **테두리 없는 창**으로 보여 주는 윈도우용 도구입니다.
-독서, 웹툰, 메신저처럼 가볍게 앱 하나를 띄워 두고 쓰는 용도에 맞췄습니다.
+Clareme runs Google's **official Android Emulator** headless and shows its screen in a **borderless window** on Windows.
+It is made for keeping a single app open on the side, as lightly as a web page.
 
-- **광고·런처·상주 서비스 없음** — 끄면 아무것도 남지 않습니다
-- **구글 공식 이미지만 사용** — 루팅하지 않고, 시스템 파일을 고치지 않습니다
-- **테두리 없는 창** — 투명도, 자유 크기 조절, 항상 위
-- **램·CPU 를 직접 지정** — 설정 창에서 바로 조절
+- **No ads, no launcher, no background services** — nothing is left running after you quit
+- **Official Google system images only** — no rooting, no modified system files
+- **Borderless window** — opacity, free resizing, always on top
+- **Choose your own RAM and CPU** — right from the settings window
 
-> Clareme 는 Google 이나 Genymobile(scrcpy)과 관계없는 개인 프로젝트입니다.
+> Clareme is an independent project and is not affiliated with Google or Genymobile (scrcpy).
 
-## 화면
+## Controls
 
-| 기능 | 방법 |
+| Action | How |
 |---|---|
-| 창 이동 | 상단바(시계 줄) 드래그, 또는 Ctrl+Alt+드래그 |
-| 크기 조절 | 왼쪽·오른쪽·아래 가장자리 드래그 (안드로이드 화면이 창 모양에 맞춰짐) |
-| 투명도 | Ctrl+Alt+↑/↓, Ctrl+Alt+마우스 휠, 트레이 메뉴 |
-| 항상 위 | Ctrl+Alt+T |
-| 창 크게/작게 | Ctrl+Alt+= / - |
-| 빠른 종료 | Ctrl+Shift+Q (창이 즉시 사라지고 안드로이드는 뒤에서 정상 종료) |
-| 종료 | Ctrl+Alt+Q, 트레이 메뉴 |
-| 단축키 도움말 | Ctrl+Alt+H |
-| 안드로이드 뒤로 / 홈 | 마우스 오른쪽 클릭 / 가운데 클릭, 또는 화면 아래 ◁ ○ □ |
+| Move window | Drag the status bar (clock row), or Ctrl+Alt+drag |
+| Resize | Drag the left, right or bottom edge (Android adapts to the window shape) |
+| Opacity | Ctrl+Alt+Up/Down, Ctrl+Alt+mouse wheel, or the tray menu |
+| Always on top | Ctrl+Alt+T |
+| Bigger / smaller | Ctrl+Alt+= / - |
+| Quick quit | Ctrl+Shift+Q (window disappears at once; Android shuts down cleanly in the background) |
+| Quit | Ctrl+Alt+Q, or the tray menu |
+| Shortcut help | Ctrl+Alt+H |
+| Android Back / Home | Right click / middle click, or ◁ ○ □ at the bottom of the screen |
 
-## 필요한 것
+## Requirements
 
-- Windows 10/11 64비트
-- CPU 가상화 켜짐 (BIOS 의 Intel VT-x / AMD SVM)
-- 윈도우 기능 **하이퍼바이저 플랫폼** 켜짐 (설치 스크립트가 확인해 줍니다)
-- 자바 17 이상 (Android SDK 도구 실행용) — `winget install Microsoft.OpenJDK.21`
-- 디스크 약 8~10GB, 램 8GB 이상 권장
+- Windows 10/11, 64-bit
+- CPU virtualization enabled (Intel VT-x / AMD SVM in BIOS)
+- Windows feature **Windows Hypervisor Platform** enabled (the setup script checks this)
+- Java 17 or later (to run the Android SDK tools) — `winget install Microsoft.OpenJDK.21`
+- About 8–10 GB of disk space; 8 GB of RAM or more recommended
 
-## 설치
+## Install
 
 ```powershell
 git clone https://github.com/hwannovel/Clareme.git
@@ -46,64 +48,66 @@ cd Clareme
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-설치 스크립트가 하는 일:
+What the setup script does:
 
-1. PC 가 에뮬레이터를 돌릴 수 있는지 확인
-2. 구글 공식 서버에서 Android SDK 명령줄 도구를 받고 체크섬 확인
-3. **Android SDK 라이선스 동의** (직접 읽고 `y` 입력)
-4. 에뮬레이터와 Google Play 시스템 이미지(Android 14) 설치 — 약 2GB
-5. 가상기기 `Clareme` 생성 (램 2GB, CPU 2코어, 매번 새로 부팅)
-6. scrcpy 공식 배포본을 받고 SHA-256 확인
-7. `bin\Clareme.exe` 빌드, 바탕화면 바로가기 생성
+1. Checks that this PC can run the emulator
+2. Downloads the Android SDK command-line tools from Google's servers and verifies the checksum
+3. **Android SDK license** — you read it and accept by typing `y`
+4. Installs the emulator and the Google Play system image (Android 14) — about 2 GB
+5. Creates the virtual device `Clareme` (2 GB RAM, 2 CPU cores, cold boot every time)
+6. Downloads the official scrcpy release and verifies its SHA-256
+7. Builds `bin\Clareme.exe` and creates a desktop shortcut
 
-옵션 예: `setup.ps1 -RamMB 4096 -Cores 4 -Api 34 -AvdName Clareme`
+Options, for example: `setup.ps1 -RamMB 4096 -Cores 4 -Api 34 -AvdName Clareme -Lang en`
 
-구글 파일과 scrcpy 는 이 저장소에 들어 있지 않습니다. 모두 설치할 때 각 공식 배포처에서 받습니다.
+No Google files and no scrcpy binaries are included in this repository. Everything is downloaded from its official source during setup.
 
-## 처음 켠 뒤
+## After the first launch
 
-1. Play 스토어에서 구글 계정으로 로그인
-2. 한국어로 쓰려면: 설정 → System → Languages → 한국어 추가 후 맨 위로
-3. 트레이 아이콘 오른쪽 클릭 → **설정** 에서 램, CPU, 투명도, 창 이름 등을 조절
+1. Sign in to the Play Store with a Google account
+2. To change Android's language: Settings → System → Languages
+3. Right-click the tray icon → **Settings** to adjust RAM, CPU, opacity, window title and more
 
-## 설정
+## Settings
 
-트레이 아이콘 오른쪽 클릭 → **설정**
+Right-click the tray icon → **Settings**
 
-| 항목 | 설명 |
+| Item | Description |
 |---|---|
-| 램 / CPU 코어 | 가상기기 사양. 다음 실행부터 적용 |
-| 3버튼 내비게이션 | ◁ ○ □ 버튼 표시 |
-| 해상도 맞춤 | 창 모양에 맞춰 안드로이드 해상도를 바꿔 검은 여백 없이 채움 |
-| 투명도 / 최대 프레임 / 항상 위 | 창 표시 방식 |
-| 창 이름 / 아이콘 | 작업표시줄에 보이는 이름과 아이콘 |
+| RAM / CPU cores | Virtual device specs. Applied on the next launch |
+| 3-button navigation | Show ◁ ○ □ buttons |
+| Fit resolution | Change Android's resolution to match the window shape, so there are no black bars |
+| Opacity / max FPS / always on top | How the window is displayed |
+| Window title / icon | Name and icon shown in the taskbar |
 
-설정 파일: `%APPDATA%\Clareme\settings.ini`
+The interface follows your Windows display language (Korean or English). To force one, add `language=ko` or `language=en` to the settings file.
 
-## 알아 둘 점
+Settings file: `%APPDATA%\Clareme\settings.ini`
 
-- **일부 앱은 에뮬레이터에서 실행되지 않습니다.** 금융·게임·유료 콘텐츠 앱 중에는 보안 정책상 에뮬레이터를 막는 앱이 있습니다. Clareme 는 이런 제한을 우회하지 않으며, 각 앱의 이용약관을 지켜 주세요.
-- ARM 전용 앱은 번역 계층을 거쳐 실행되므로 처음 켤 때 느릴 수 있습니다.
-- 빠른 부팅(스냅샷)을 쓰지 않습니다. 대신 끌 때 저장할 것이 없어 종료가 빠르고 안정적입니다. 켜는 데는 보통 20~50초 걸립니다.
-- 서명되지 않은 실행 파일이라 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있습니다. 직접 빌드한 파일이라면 [추가 정보] → [실행] 을 누르면 됩니다.
+## Good to know
 
-## 직접 빌드
+- **Some apps do not run on emulators.** Some banking, game and paid-content apps block emulators by policy. Clareme does not bypass such restrictions — please follow each app's terms of service.
+- ARM-only apps run through a translation layer and may be slow the first time they start.
+- Quick Boot snapshots are not used. Nothing has to be saved on exit, so shutting down is fast and reliable. Starting usually takes 20–50 seconds.
+- The executable is not code-signed, so Windows SmartScreen may warn on first launch. If you built it yourself, click **More info → Run anyway**.
+
+## Build it yourself
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 ```
 
-.NET Framework 4 에 들어 있는 `csc.exe` 로 빌드하므로 Visual Studio 가 없어도 됩니다.
-아이콘은 `scripts\make-icon.ps1` 로 다시 그릴 수 있습니다.
+It uses the `csc.exe` that ships with .NET Framework 4, so Visual Studio is not needed.
+The icon can be redrawn with `scripts\make-icon.ps1`.
 
-## 지우기
+## Uninstall
 
-1. Clareme 종료
-2. 저장소 폴더 삭제
-3. `%APPDATA%\Clareme` 삭제
-4. 가상기기 삭제: `%USERPROFILE%\.android\avd\Clareme.avd`, `Clareme.ini`
-5. Android SDK 도 지우려면 `%LOCALAPPDATA%\Android\Sdk` 삭제 (다른 안드로이드 도구가 쓰고 있지 않은지 확인)
+1. Quit Clareme
+2. Delete the repository folder
+3. Delete `%APPDATA%\Clareme`
+4. Delete the virtual device: `%USERPROFILE%\.android\avd\Clareme.avd` and `Clareme.ini`
+5. To remove the Android SDK as well, delete `%LOCALAPPDATA%\Android\Sdk` (make sure no other Android tools use it)
 
-## 라이선스
+## License
 
-Clareme 코드는 [MIT 라이선스](LICENSE)입니다. 사용하는 외부 구성 요소는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 를 보세요.
+Clareme is released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for external components.

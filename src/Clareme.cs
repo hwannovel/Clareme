@@ -16,6 +16,18 @@ using System.Windows.Forms;
 
 namespace Clareme
 {
+    // 화면 문구 언어: 윈도우 표시 언어가 한국어면 한국어, 아니면 영어. settings.ini 의 language=ko|en 으로 고정할 수 있다.
+    static class L
+    {
+        public static bool Ko = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ko";
+        public static string T(string ko, string en) { return Ko ? ko : en; }
+        public static void Set(string lang)
+        {
+            if (lang == "ko") Ko = true;
+            else if (lang == "en") Ko = false;
+        }
+    }
+
     // ------------------------------------------------------------------
     // 설정 (%APPDATA%\Clareme\settings.ini)
     // ------------------------------------------------------------------
@@ -38,6 +50,7 @@ namespace Clareme
         public bool ThreeButtonNav = true; // 3버튼 내비게이션
         public int MaxFps = 30;
         public bool ShowWelcome = true;
+        public string Language = "auto"; // auto | ko | en
 
         public string Serial { get { return "emulator-" + Port; } }
 
@@ -74,6 +87,7 @@ namespace Clareme
                         case "three_button_nav": c.ThreeButtonNav = b; break;
                         case "max_fps": if (isNum) c.MaxFps = Math.Max(10, Math.Min(120, n)); break;
                         case "show_welcome": c.ShowWelcome = b; break;
+                        case "language": c.Language = v.ToLowerInvariant(); break;
                     }
                 }
             }
@@ -86,23 +100,24 @@ namespace Clareme
             try
             {
                 Directory.CreateDirectory(Dir);
-                var L = new List<string>();
-                L.Add("# Clareme 설정 파일. 대부분은 트레이 메뉴의 [설정] 에서 바꿀 수 있습니다.");
-                L.Add("sdk=" + Sdk);
-                L.Add("avd=" + Avd);
-                L.Add("port=" + Port);
-                L.Add("alpha=" + Alpha);
-                L.Add("topmost=" + (TopMost ? 1 : 0));
-                L.Add("x=" + X); L.Add("y=" + Y); L.Add("w=" + W); L.Add("h=" + H);
-                L.Add("title=" + Title);
-                L.Add("icon=" + Icon);
-                L.Add("ram_mb=" + RamMB);
-                L.Add("cores=" + Cores);
-                L.Add("fit_resolution=" + (FitResolution ? 1 : 0));
-                L.Add("three_button_nav=" + (ThreeButtonNav ? 1 : 0));
-                L.Add("max_fps=" + MaxFps);
-                L.Add("show_welcome=" + (ShowWelcome ? 1 : 0));
-                File.WriteAllLines(FilePath, L.ToArray(), new UTF8Encoding(false));
+                var lines = new List<string>();
+                lines.Add(L.T("# Clareme 설정 파일. 대부분은 트레이 메뉴의 [설정] 에서 바꿀 수 있습니다.", "# Clareme settings. Most of these can be changed from the tray menu > Settings."));
+                lines.Add("sdk=" + Sdk);
+                lines.Add("avd=" + Avd);
+                lines.Add("port=" + Port);
+                lines.Add("alpha=" + Alpha);
+                lines.Add("topmost=" + (TopMost ? 1 : 0));
+                lines.Add("x=" + X); lines.Add("y=" + Y); lines.Add("w=" + W); lines.Add("h=" + H);
+                lines.Add("title=" + Title);
+                lines.Add("icon=" + Icon);
+                lines.Add("ram_mb=" + RamMB);
+                lines.Add("cores=" + Cores);
+                lines.Add("fit_resolution=" + (FitResolution ? 1 : 0));
+                lines.Add("three_button_nav=" + (ThreeButtonNav ? 1 : 0));
+                lines.Add("max_fps=" + MaxFps);
+                lines.Add("show_welcome=" + (ShowWelcome ? 1 : 0));
+                lines.Add("language=" + Language);
+                File.WriteAllLines(FilePath, lines.ToArray(), new UTF8Encoding(false));
             }
             catch { }
         }
@@ -266,7 +281,7 @@ namespace Clareme
             bool fresh;
             using (var m = new Mutex(true, "Clareme_single_instance", out fresh))
             {
-                if (!fresh) { MessageBox.Show("Clareme 가 이미 실행 중입니다. 트레이 아이콘을 확인하세요.", "Clareme"); return; }
+                if (!fresh) { MessageBox.Show(L.T("Clareme 가 이미 실행 중입니다. 트레이 아이콘을 확인하세요.", "Clareme is already running. Check the tray icon."), "Clareme"); return; }
                 W.SetProcessDPIAware();
                 Application.EnableVisualStyles();
                 Application.Run(new App());
@@ -278,24 +293,25 @@ namespace Clareme
             ShowInTaskbar = false; WindowState = FormWindowState.Minimized;
             FormBorderStyle = FormBorderStyle.FixedToolWindow; Opacity = 0; Size = new Size(1, 1);
             cfg = Config.Load();
+            L.Set(cfg.Language);
             try { appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { appIcon = SystemIcons.Application; }
 
             tray = new NotifyIcon();
             tray.Icon = appIcon; tray.Text = "Clareme";
             var menu = new ContextMenuStrip();
-            var op = new ToolStripMenuItem("투명도");
+            var op = new ToolStripMenuItem(L.T("투명도", "Opacity"));
             foreach (int pct in new[] { 100, 85, 70, 55, 40, 25 })
             {
                 int a = (int)Math.Round(pct * 255 / 100.0);
                 op.DropDownItems.Add(pct + "%", null, delegate { SetAlpha(a); });
             }
             menu.Items.Add(op);
-            menu.Items.Add("항상 위 켜기/끄기", null, delegate { ToggleTop(); });
-            menu.Items.Add("설정...", null, delegate { OpenSettings(); });
-            menu.Items.Add("단축키 보기", null, delegate { ShowHelp(); });
+            menu.Items.Add(L.T("항상 위 켜기/끄기", "Toggle always on top"), null, delegate { ToggleTop(); });
+            menu.Items.Add(L.T("설정...", "Settings..."), null, delegate { OpenSettings(); });
+            menu.Items.Add(L.T("단축키 보기", "Shortcuts"), null, delegate { ShowHelp(); });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("창만 닫기 (안드로이드는 계속 실행)", null, delegate { Quit(false); });
-            menu.Items.Add("종료", null, delegate { QuickQuit(); });
+            menu.Items.Add(L.T("창만 닫기 (안드로이드는 계속 실행)", "Close window only (keep Android running)"), null, delegate { Quit(false); });
+            menu.Items.Add(L.T("종료", "Quit"), null, delegate { QuickQuit(); });
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { if (win != IntPtr.Zero) { W.ShowWindow(win, 9); ApplyTop(); } };
             tray.Visible = true;
@@ -319,7 +335,7 @@ namespace Clareme
             string problem = CheckSetup();
             if (problem != null)
             {
-                MessageBox.Show(problem, "Clareme 준비가 안 됐습니다", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(problem, L.T("Clareme 준비가 안 됐습니다", "Clareme is not set up yet"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Quit(false); return;
             }
             var t = new Thread(StartAll); t.IsBackground = true; t.Start();
@@ -338,12 +354,12 @@ namespace Clareme
         string CheckSetup()
         {
             if (!File.Exists(Env.Emulator(cfg)) || !File.Exists(Env.Adb(cfg)))
-                return "Android SDK(에뮬레이터)를 찾지 못했습니다.\n\n찾아본 위치: " + Env.SdkRoot(cfg) +
-                       "\n\nClareme 폴더의 setup.ps1 을 먼저 실행해 주세요.";
+                return L.T("Android SDK(에뮬레이터)를 찾지 못했습니다.\n\n찾아본 위치: ", "Android SDK (emulator) was not found.\n\nLooked in: ") + Env.SdkRoot(cfg) +
+                       L.T("\n\nClareme 폴더의 setup.ps1 을 먼저 실행해 주세요.", "\n\nPlease run setup.ps1 in the Clareme folder first.");
             if (!File.Exists(Env.Scrcpy()))
-                return "scrcpy 를 찾지 못했습니다.\n\n찾아본 위치: " + Env.Scrcpy() + "\n\nsetup.ps1 을 실행하면 자동으로 받습니다.";
+                return L.T("scrcpy 를 찾지 못했습니다.\n\n찾아본 위치: ", "scrcpy was not found.\n\nLooked in: ") + Env.Scrcpy() + L.T("\n\nsetup.ps1 을 실행하면 자동으로 받습니다.", "\n\nRunning setup.ps1 downloads it automatically.");
             if (!File.Exists(Env.AvdConfig(cfg)))
-                return "가상기기 '" + cfg.Avd + "' 가 없습니다.\n\nsetup.ps1 을 실행하거나, 설정 파일(" + Config.FilePath + ")의 avd= 를 확인해 주세요.";
+                return L.T("가상기기 '", "Virtual device '") + cfg.Avd + L.T("' 가 없습니다.\n\nsetup.ps1 을 실행하거나, 설정 파일(", "' does not exist.\n\nRun setup.ps1, or check avd= in the settings file (") + Config.FilePath + L.T(")의 avd= 를 확인해 주세요.", ").");
             return null;
         }
 
@@ -358,7 +374,7 @@ namespace Clareme
                 bool running = Env.Run(Env.Adb(cfg), "devices", 15000).Contains(cfg.Serial + "\tdevice");
                 if (!running)
                 {
-                    Ui(delegate { Tip("안드로이드를 켜는 중입니다… (보통 20~40초)"); });
+                    Ui(delegate { Tip(L.T("안드로이드를 켜는 중입니다… (보통 20~40초)", "Starting Android... (usually 20-40 seconds)")); });
                     var psi = new ProcessStartInfo(Env.Emulator(cfg),
                         "-avd " + cfg.Avd + " -port " + cfg.Port + " -no-window -no-boot-anim -no-audio -no-snapshot");
                     psi.UseShellExecute = false; psi.CreateNoWindow = true;
@@ -373,7 +389,7 @@ namespace Clareme
                 }
                 if (!booted)
                 {
-                    Ui(delegate { MessageBox.Show("안드로이드가 3분 안에 켜지지 않았습니다.\n\n윈도우 기능의 '하이퍼바이저 플랫폼'이 켜져 있는지 확인해 주세요.", "Clareme"); Quit(true); });
+                    Ui(delegate { MessageBox.Show(L.T("안드로이드가 3분 안에 켜지지 않았습니다.\n\n윈도우 기능의 '하이퍼바이저 플랫폼'이 켜져 있는지 확인해 주세요.", "Android did not start within 3 minutes.\n\nMake sure the Windows feature 'Windows Hypervisor Platform' is enabled."), "Clareme"); Quit(true); });
                     return;
                 }
                 if (cfg.ThreeButtonNav)
@@ -401,13 +417,13 @@ namespace Clareme
             }
             catch (Exception ex)
             {
-                Ui(delegate { MessageBox.Show("시작하지 못했습니다: " + ex.Message, "Clareme"); Quit(false); });
+                Ui(delegate { MessageBox.Show(L.T("시작하지 못했습니다: ", "Failed to start: ") + ex.Message, "Clareme"); Quit(false); });
             }
         }
 
         void OnWindowReady()
         {
-            if (win == IntPtr.Zero) { MessageBox.Show("화면 창을 띄우지 못했습니다.", "Clareme"); Quit(false); return; }
+            if (win == IntPtr.Zero) { MessageBox.Show(L.T("화면 창을 띄우지 못했습니다.", "Could not open the screen window."), "Clareme"); Quit(false); return; }
             ApplyAlpha(); ApplyTop(); ApplyIcon(); FitAndroid();
             watch = new System.Windows.Forms.Timer(); watch.Interval = 250;
             watch.Tick += delegate
@@ -417,10 +433,10 @@ namespace Clareme
             };
             watch.Start();
             if (failedKeys.Count > 0)
-                Tip("다른 프로그램이 쓰고 있어 등록하지 못한 단축키: " + string.Join(", ", failedKeys.ToArray()));
+                Tip(L.T("다른 프로그램이 쓰고 있어 등록하지 못한 단축키: ", "Shortcuts already used by another program (not registered): ") + string.Join(", ", failedKeys.ToArray()));
             else if (cfg.ShowWelcome)
             {
-                Tip("Ctrl+Alt+H 로 단축키를, 트레이 아이콘 오른쪽 클릭으로 설정을 볼 수 있습니다.");
+                Tip(L.T("Ctrl+Alt+H 로 단축키를, 트레이 아이콘 오른쪽 클릭으로 설정을 볼 수 있습니다.", "Press Ctrl+Alt+H for shortcuts. Right-click the tray icon for settings."));
                 cfg.ShowWelcome = false; cfg.Save();
             }
         }
@@ -429,7 +445,7 @@ namespace Clareme
         void SetAlpha(int a)
         {
             cfg.Alpha = Math.Max(26, Math.Min(255, a)); ApplyAlpha();
-            ShowOsd("투명도 " + (int)Math.Round(cfg.Alpha * 100.0 / 255) + "%");
+            ShowOsd(L.T("투명도 ", "Opacity ") + (int)Math.Round(cfg.Alpha * 100.0 / 255) + "%");
         }
         void ApplyAlpha()
         {
@@ -437,7 +453,7 @@ namespace Clareme
             W.SetWindowLong(win, W.GWL_EXSTYLE, W.GetWindowLong(win, W.GWL_EXSTYLE) | W.WS_EX_LAYERED);
             W.SetLayeredWindowAttributes(win, 0, (byte)cfg.Alpha, 2);
         }
-        void ToggleTop() { cfg.TopMost = !cfg.TopMost; ApplyTop(); ShowOsd(cfg.TopMost ? "항상 위: 켬" : "항상 위: 끔"); }
+        void ToggleTop() { cfg.TopMost = !cfg.TopMost; ApplyTop(); ShowOsd(cfg.TopMost ? L.T("항상 위: 켬", "Always on top: on") : L.T("항상 위: 끔", "Always on top: off")); }
         void ApplyTop()
         {
             if (win != IntPtr.Zero)
@@ -543,7 +559,7 @@ namespace Clareme
 
         void ShowHelp()
         {
-            MessageBox.Show(
+            MessageBox.Show(L.T(
                 "Ctrl+Alt+↑ / ↓ 또는 Ctrl+Alt+휠 : 투명도\n" +
                 "상단바 드래그 (또는 Ctrl+Alt+드래그) : 창 이동\n" +
                 "왼쪽·오른쪽·아래 가장자리 드래그 : 크기 조절\n" +
@@ -555,8 +571,20 @@ namespace Clareme
                 "안드로이드 뒤로 가기: 마우스 오른쪽 클릭 / Alt+B\n" +
                 "홈: 마우스 가운데 클릭 / Alt+H\n" +
                 "최근 앱: Alt+S   알림창: Alt+N\n\n" +
-                "설정 파일: " + Config.FilePath,
-                "Clareme 단축키");
+                "설정 파일: ",
+                "Ctrl+Alt+Up / Down or Ctrl+Alt+Wheel : opacity\n" +
+                "Drag the status bar (or Ctrl+Alt+drag) : move window\n" +
+                "Drag the left / right / bottom edge : resize\n" +
+                "Ctrl+Alt+ = / - : bigger / smaller\n" +
+                "Ctrl+Alt+T : toggle always on top\n" +
+                "Ctrl+Alt+Q : quit\n" +
+                "Ctrl+Shift+Q : quick quit (window disappears at once)\n" +
+                "Ctrl+Alt+H : this help\n\n" +
+                "Android Back: right click / Alt+B\n" +
+                "Home: middle click / Alt+H\n" +
+                "Recent apps: Alt+S   Notifications: Alt+N\n\n" +
+                "Settings file: ") + Config.FilePath,
+                L.T("Clareme 단축키", "Clareme Shortcuts"));
         }
 
         void OpenSettings()
@@ -579,11 +607,11 @@ namespace Clareme
                     var d = new Dictionary<string, string>();
                     d["hw.ramSize"] = cfg.RamMB + "M";
                     d["hw.cpu.ncore"] = cfg.Cores.ToString();
-                    if (!Env.SetAvdValues(cfg, d)) { MessageBox.Show("가상기기 설정 파일을 찾지 못했습니다:\n" + Env.AvdConfig(cfg), "Clareme"); return; }
-                    MessageBox.Show("램·CPU 설정을 저장했습니다.\n안드로이드를 다시 시작하면 적용됩니다.\n\nClareme 를 종료한 뒤 다시 실행해 주세요.", "Clareme");
+                    if (!Env.SetAvdValues(cfg, d)) { MessageBox.Show(L.T("가상기기 설정 파일을 찾지 못했습니다:\n", "Virtual device config file not found:\n") + Env.AvdConfig(cfg), "Clareme"); return; }
+                    MessageBox.Show(L.T("램·CPU 설정을 저장했습니다.\n안드로이드를 다시 시작하면 적용됩니다.\n\nClareme 를 종료한 뒤 다시 실행해 주세요.", "RAM/CPU settings saved.\nThey take effect when Android restarts.\n\nPlease quit and start Clareme again."), "Clareme");
                 }
                 if (f.TitleChanged)
-                    MessageBox.Show("창 이름은 다음 실행부터 바뀝니다.", "Clareme");
+                    MessageBox.Show(L.T("창 이름은 다음 실행부터 바뀝니다.", "The window title changes from the next launch."), "Clareme");
             }
         }
 
@@ -728,7 +756,7 @@ namespace Clareme
         public SettingsForm(Config cfg)
         {
             c = cfg;
-            Text = "Clareme 설정";
+            Text = L.T("Clareme 설정", "Clareme Settings");
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Malgun Gothic", 9);
@@ -736,39 +764,39 @@ namespace Clareme
             ClientSize = new Size(460, 440);
 
             int y = 16;
-            Section("안드로이드 (다시 시작하면 적용)", ref y);
-            ram = Num("램 (MB)", 1024, Math.Min(16384, (int)(TotalRamMB() * 0.75) / 512 * 512), 512, c.RamMB, ref y,
-                      "PC 램 " + (TotalRamMB() / 1024) + "GB · 독서·웹툰은 2048, 가벼운 게임은 4096 권장");
-            cores = Num("CPU 코어", 1, Math.Max(1, Environment.ProcessorCount), 1, c.Cores, ref y,
-                        "PC 논리 코어 " + Environment.ProcessorCount + "개 · 보통 2~4 권장");
-            nav = Check("3버튼 내비게이션 (◁ ○ □)", c.ThreeButtonNav, ref y);
-            fit = Check("창 모양에 맞춰 안드로이드 해상도 조정", c.FitResolution, ref y);
+            Section(L.T("안드로이드 (다시 시작하면 적용)", "Android (applies after restart)"), ref y);
+            ram = Num(L.T("램 (MB)", "RAM (MB)"), 1024, Math.Min(16384, (int)(TotalRamMB() * 0.75) / 512 * 512), 512, c.RamMB, ref y,
+                      L.T("PC 램 ", "PC RAM ") + (TotalRamMB() / 1024) + L.T("GB · 일반 앱은 2048, 가벼운 게임은 4096 권장", "GB · 2048 for most apps, 4096 for light games"));
+            cores = Num(L.T("CPU 코어", "CPU cores"), 1, Math.Max(1, Environment.ProcessorCount), 1, c.Cores, ref y,
+                        L.T("PC 논리 코어 ", "PC logical cores: ") + Environment.ProcessorCount + L.T("개 · 보통 2~4 권장", " · 2-4 recommended"));
+            nav = Check(L.T("3버튼 내비게이션 (◁ ○ □)", "3-button navigation (◁ ○ □)"), c.ThreeButtonNav, ref y);
+            fit = Check(L.T("창 모양에 맞춰 안드로이드 해상도 조정", "Fit Android resolution to window shape"), c.FitResolution, ref y);
 
             y += 6;
-            Section("창", ref y);
-            Lbl("투명도", 20, y + 4);
+            Section(L.T("창", "Window"), ref y);
+            Lbl(L.T("투명도", "Opacity"), 20, y + 4);
             alpha = new TrackBar(); alpha.Minimum = 10; alpha.Maximum = 100; alpha.TickFrequency = 10;
             alpha.Value = Math.Max(10, (int)Math.Round(c.Alpha * 100.0 / 255)); alpha.SetBounds(140, y, 290, 30);
             Controls.Add(alpha); y += 40;
-            fps = Num("최대 프레임", 10, 120, 10, c.MaxFps, ref y, "낮을수록 가벼움 · 독서는 30이면 충분");
-            top = Check("항상 위에 표시", c.TopMost, ref y);
-            Lbl("창 이름", 20, y + 4);
+            fps = Num(L.T("최대 프레임", "Max FPS"), 10, 120, 10, c.MaxFps, ref y, L.T("낮을수록 가벼움 · 일반 앱은 30이면 충분", "Lower is lighter · 30 is enough for most apps"));
+            top = Check(L.T("항상 위에 표시", "Always on top"), c.TopMost, ref y);
+            Lbl(L.T("창 이름", "Window title"), 20, y + 4);
             title = new TextBox(); title.Text = c.Title; title.SetBounds(140, y, 290, 24); Controls.Add(title); y += 32;
-            Lbl("아이콘 (선택)", 20, y + 4);
+            Lbl(L.T("아이콘 (선택)", "Icon (optional)"), 20, y + 4);
             icon = new TextBox(); icon.Text = c.Icon; icon.SetBounds(140, y, 210, 24); Controls.Add(icon);
-            var browse = new Button(); browse.Text = "찾기"; browse.SetBounds(356, y - 1, 74, 26); Controls.Add(browse);
+            var browse = new Button(); browse.Text = L.T("찾기", "Browse"); browse.SetBounds(356, y - 1, 74, 26); Controls.Add(browse);
             browse.Click += delegate
             {
                 using (var d = new OpenFileDialog())
                 {
-                    d.Filter = "아이콘·프로그램 (*.ico;*.exe)|*.ico;*.exe";
+                    d.Filter = L.T("아이콘·프로그램 (*.ico;*.exe)|*.ico;*.exe", "Icons and programs (*.ico;*.exe)|*.ico;*.exe");
                     if (d.ShowDialog(this) == DialogResult.OK) icon.Text = d.FileName;
                 }
             };
             y += 40;
 
-            var ok = new Button(); ok.Text = "저장"; ok.SetBounds(254, y, 84, 30); ok.Click += OnSave; Controls.Add(ok);
-            var cancel = new Button(); cancel.Text = "취소"; cancel.SetBounds(346, y, 84, 30); cancel.DialogResult = DialogResult.Cancel; Controls.Add(cancel);
+            var ok = new Button(); ok.Text = L.T("저장", "Save"); ok.SetBounds(254, y, 84, 30); ok.Click += OnSave; Controls.Add(ok);
+            var cancel = new Button(); cancel.Text = L.T("취소", "Cancel"); cancel.SetBounds(346, y, 84, 30); cancel.DialogResult = DialogResult.Cancel; Controls.Add(cancel);
             AcceptButton = ok; CancelButton = cancel;
             ClientSize = new Size(460, y + 46);
         }
